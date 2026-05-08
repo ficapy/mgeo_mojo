@@ -1,0 +1,35 @@
+[workspace]
+authors = ["Ficapy"]
+channels = ["conda-forge", "https://conda.modular.com/max-nightly/"]
+description = "Minimal repro for the MAX C API CUDA runtime dependency with MGeo"
+name = "mgeo-max-capi-repro"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[tasks]
+download-model = "bash scripts/download_model.sh"
+convert-weights = "python scripts/convert_weights.py"
+export-mef-gpu = "python scripts/export_mef.py --device gpu --output weights/mgeo.gpu.mef"
+build-cpp = "mkdir -p build && c++ -std=c++17 -O2 -Wall -Wextra -pedantic cpp/mgeo_max_capi_repro.cpp cpp/mgeo_tokenizer.cpp -I $CONDA_PREFIX/include -L $CONDA_PREFIX/lib -Wl,-rpath,$CONDA_PREFIX/lib -o build/mgeo_max_capi_repro -lmax -ldl -lm -pthread -lrt"
+docker-build-runtime = "docker build -t mgeo-max-capi-repro:runtime ."
+capture-docker-deps = "bash scripts/capture_docker_runtime_deps.sh"
+
+[tasks.run-cpp-gpu]
+depends-on = ["convert-weights", "export-mef-gpu", "build-cpp"]
+cmd = "bash scripts/run_cpp_gpu.sh"
+
+[tasks.run-cpp-cpu]
+depends-on = ["convert-weights", "build-cpp"]
+cmd = "bash scripts/run_cpp_cpu.sh"
+
+[tasks.docker-run-runtime]
+depends-on = ["docker-build-runtime"]
+cmd = "bash scripts/run_docker_runtime.sh"
+
+[dependencies]
+numpy = ">=2.2,<3"
+python = ">=3.12,<3.13"
+pytorch = ">=2.6,<3"
+safetensors = ">=0.4,<1"
+modular = "==26.4.0.dev2026050706"
+wget = ">=1.25,<2"

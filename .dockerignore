@@ -1,0 +1,10 @@
+.git
+.pixi
+build
+model/.gitkeep
+model/config.json
+model/configuration.json
+model/pytorch_model.bin
+weights/mgeo.safetensors
+__pycache__
+*.pyc
